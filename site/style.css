@@ -8,6 +8,11 @@
   --accent-texte: #ffffff;
   --citation: #f1efe8;
   --bandeau: #fff4d6;
+  --s-a-tester: #8a5a00; --s-a-tester-fond: #fdf0d2;
+  --s-en-cours: #1f55b8; --s-en-cours-fond: #e3ecfd;
+  --s-teste: #5b3fb0; --s-teste-fond: #ece6fb;
+  --s-adopte: #1d6b3a; --s-adopte-fond: #ddf2e3;
+  --s-abandonne: #6b6a65; --s-abandonne-fond: #ecebe7;
   color-scheme: light;
 }
 
@@ -22,6 +27,11 @@
     --accent-texte: #10131a;
     --citation: #272724;
     --bandeau: #3a3220;
+    --s-a-tester: #f2c46b; --s-a-tester-fond: #3a2f17;
+    --s-en-cours: #9dbcff; --s-en-cours-fond: #1d2a45;
+    --s-teste: #c3b2ff; --s-teste-fond: #2c2445;
+    --s-adopte: #86d9a2; --s-adopte-fond: #193524;
+    --s-abandonne: #a3a29c; --s-abandonne-fond: #2c2c29;
     color-scheme: dark;
   }
 }
@@ -109,5 +119,26 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .aide summary { cursor: pointer; font-weight: 600; }
 .aide li { margin: 6px 0; }
 code { font-size: 0.85em; background: var(--citation); padding: 1px 5px; border-radius: 4px; }
+
+.statuts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+button.puce { font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; }
+button.puce[aria-pressed="true"] { background: var(--texte); border-color: var(--texte); color: var(--fond); }
+
+.badge {
+  display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.6; vertical-align: 1px;
+  color: var(--texte-doux); background: var(--citation);
+}
+.note { margin-left: 6px; font-size: 0.8rem; color: var(--texte-doux); white-space: nowrap; }
+.statut-a-tester { --c: var(--s-a-tester); --f: var(--s-a-tester-fond); }
+.statut-en-cours { --c: var(--s-en-cours); --f: var(--s-en-cours-fond); }
+.statut-teste { --c: var(--s-teste); --f: var(--s-teste-fond); }
+.statut-adopte { --c: var(--s-adopte); --f: var(--s-adopte-fond); }
+.statut-abandonne { --c: var(--s-abandonne); --f: var(--s-abandonne-fond); }
+.badge[class*="statut-"] { color: var(--c); background: var(--f); }
+button.puce[class*="statut-"]:not([aria-pressed="true"]) { color: var(--c); background: var(--f); border-color: transparent; }
+
+.essais-liste { margin: 6px 0 0; padding: 8px 12px 8px 28px; background: var(--citation); border-radius: 8px; }
+.essais-liste li { margin: 2px 0; }
 
 [hidden] { display: none !important; }

@@ -1,4 +1,5 @@
-# Reconstruit et publie le site GitHub Pages à chaque synchronisation Floccus (push sur main).
+# Reconstruit et publie le site GitHub Pages à chaque synchronisation Floccus (push sur main)
+# et toutes les heures pour récupérer les liens Raindrop.io (secret RAINDROP_TOKEN, facultatif).
 # Le site est déployé comme artefact : rien n'est recommité dans le dépôt,
 # donc aucun conflit avec les pushs de Floccus.
 name: Publier
@@ -6,12 +7,11 @@ name: Publier
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 * * * *"   # toutes les heures (GitHub peut décaler de quelques minutes)
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: pages
@@ -20,28 +20,45 @@ concurrency:
 jobs:
   construire:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
+
+      - name: Tests
+        run: python -m unittest discover tests
+
+      # Lecture seule de l'API Raindrop. Sans secret, l'étape ne fait rien.
+      # En cas d'erreur d'API, le job échoue et le site déjà en ligne reste inchangé.
+      - name: Récupérer les liens Raindrop
+        env:
+          RAINDROP_TOKEN: ${{ secrets.RAINDROP_TOKEN }}
+        run: python scripts/raindrop.py
 
       - name: Construire le site
         run: python scripts/build.py --out _site
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: _site
 
   deployer:
     needs: construire
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - id: deploiement
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
