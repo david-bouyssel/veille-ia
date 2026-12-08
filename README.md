@@ -4,6 +4,8 @@ Liens et textes intéressants sur l'IA, triés par dossier, avec le suivi de ce 
 
 **Site : https://david-bouyssel.github.io/veille-ia/**. Parcourez l'arborescence, cochez des dossiers ou des liens, puis téléchargez un fichier de favoris à importer dans Firefox, Chrome, Edge, Opera, Brave, Vivaldi ou Safari.
 
+📖 **Mode d'emploi au quotidien** (ajouter un lien et noter un essai depuis un PC, l'appli Raindrop ou le navigateur d'un smartphone) : [docs/utilisation.md](docs/utilisation.md).
+
 ## Fonctionnement
 
 ```
