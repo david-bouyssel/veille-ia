@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Construit le site GitHub Pages à partir du fichier de favoris synchronisé par Floccus.
+"""Construit le site GitHub Pages à partir des liens Raindrop.io (et, si configuré, d'un fichier de favoris).
 
 Entrées :
   - config.json            titre, description, chemin du fichier de favoris
-  - <source>               fichier XBEL ou HTML Netscape (format détecté automatiquement)
+  - <source>               (facultatif, "" pour aucun) fichier XBEL ou HTML Netscape, format détecté automatiquement
   - textes/*.md            citations / notes rattachées à un lien par leur URL
   - raindrop.json          (facultatif) liens Raindrop.io avec statut et essais, écrit par scripts/raindrop.py
 

@@ -6,8 +6,6 @@ Ce guide explique comment ajouter un lien, le décrire et noter ce que vous avez
 2. [depuis un smartphone, avec l'application Raindrop](#2-depuis-un-smartphone-avec-lapplication-raindrop) ;
 3. [depuis un smartphone, avec le navigateur seul](#3-depuis-un-smartphone-avec-le-navigateur-seul).
 
-Il explique aussi [comment Raindrop et Floccus cohabitent](#raindrop-et-floccus).
-
 La mise en place initiale (compte, jeton, secret GitHub) est dans le [README](../README.md#ajouter-des-liens-avec-raindrop).
 
 ---
@@ -154,63 +152,12 @@ Même chose que sur PC : ouvrez app.raindrop.io, trouvez le lien (recherche 🔍
 
 ---
 
-## Raindrop et Floccus
+## Et les favoris du navigateur ?
 
-Le site peut recevoir des liens de **deux sources**, qui ne se parlent pas entre elles :
+Le site ne lit **que Raindrop** : les favoris de votre navigateur ne sont pas synchronisés avec lui. Floccus était utilisé auparavant et a été abandonné ; l'ancien fichier `bookmarks.xbel` est gardé dans le dépôt pour l'historique.
 
-```
-Firefox (dossier IA) ⇄ Floccus ⇄ bookmarks.xbel (dans le dépôt) ─┐
-                                                                 ├─► build.py ─► site
-Raindrop (collection Veille IA) ──── API, toutes les heures ─────┘
-```
-
-### Ce que fait chacun
-
-| | Floccus | Raindrop |
-|---|---|---|
-| Où on saisit | Les favoris de Firefox (dossier `IA`) | L'extension, l'appli ou app.raindrop.io, sur tous les appareils |
-| Sens de la synchro | **Dans les deux sens** entre vos Firefox et le dépôt | **Vers le site seulement** : rien n'est écrit dans Raindrop |
-| Description, statut, essais | Non : Firefox n'a pas de champ pour ça | Oui (note et tags) |
-| Délai de mise en ligne | Immédiat : chaque synchro Floccus relance la publication | Moins d'une heure |
-| Smartphone, PC pro | Non | Oui |
-
-**Il n'y a pas de synchro entre Floccus et Raindrop.** Un favori ajouté dans Firefox n'apparaît pas dans Raindrop, et un lien ajouté dans Raindrop n'apparaît pas dans vos favoris Firefox. Les deux se rejoignent **uniquement sur le site**, au moment de la publication.
-
-### Comment le site fusionne les deux
-
-Les liens sont comparés par **adresse**. Le `www.`, le `/` final, l'`#ancre` et les majuscules sont ignorés.
-
-| Cas | Résultat sur le site |
-|---|---|
-| Le lien est **dans les deux** | Une seule entrée, **à la place qu'elle a dans Firefox**, avec le **titre de Firefox**. La **description, le statut et les essais viennent de Raindrop** |
-| Le lien n'est **que dans Raindrop** | Il est rangé dans le dossier **de même nom** que sa sous-collection (`Copilot` → `Copilot`, sans tenir compte des majuscules). Le dossier est créé s'il n'existe pas |
-| Le lien n'est **que dans Floccus** | Il apparaît **sans description** et au statut « à tester » |
-| Le lien porte le tag `privé` dans Raindrop | Il n'est pas pris dans Raindrop. **S'il est aussi dans Firefox, il reste publié** par Floccus : retirez-le aussi du dossier `IA` |
-
-Les sous-collections de « Veille IA » correspondent donc aux sous-dossiers du dossier `IA` de Firefox. Gardez les **mêmes noms des deux côtés**, sinon un même thème apparaîtra en deux dossiers.
-
-### Supprimer, déplacer, renommer
-
-- **Supprimer un lien du site** : supprimez-le **des deux côtés**. S'il ne reste que dans Firefox ou que dans Raindrop, il reste publié.
-- **Déplacer un lien qui est des deux côtés** : c'est la place dans Firefox qui compte.
-- **Renommer un dossier** : renommez-le dans Firefox **et** dans Raindrop.
-
-### Quelle organisation choisir ?
-
-Vos 71 favoris Floccus ont été importés dans Raindrop, donc les deux sources contiennent aujourd'hui presque les mêmes liens.
-
-**Option 1, recommandée : Raindrop seul.** C'est plus simple, et il n'y a plus rien à faire en double.
-1. Dans `config.json`, remplacez `"source": "bookmarks.xbel"` par `"source": ""`. Le site n'utilise alors plus que Raindrop.
-2. Dans Firefox, supprimez le profil Floccus : extension Floccus → profil → **Supprimer**. Vos favoris Firefox ne sont pas effacés.
-3. Révoquez le jeton GitHub utilisé par Floccus : GitHub → Settings → Developer settings → Personal access tokens. Un jeton en écriture de moins.
-4. Facultatif : supprimez `bookmarks.xbel` du dépôt, l'historique Git le garde de toute façon.
-
-**Option 2 : garder les deux.**
-- Floccus sert à enregistrer d'un clic depuis Firefox, comme un favori normal, et la mise en ligne est immédiate.
-- Raindrop sert à tout le reste : smartphone, PC pro, descriptions, statuts et essais. Pour décrire ou noter un lien enregistré par Floccus, ajoutez la **même adresse** dans Raindrop avec sa note et ses tags : le site fusionne les deux.
-- Pensez aux règles « supprimer et renommer des deux côtés » ci-dessus.
-
-**Récupérer les liens Raindrop dans les favoris Firefox**, quelle que soit l'option : sur le site, **tout télécharger (.html)**, puis l'import dans Firefox. C'est une copie ponctuelle, pas une synchro.
+- **Pour publier un lien**, il faut l'enregistrer dans Raindrop (collection Veille IA). Un simple favori du navigateur ne suffit pas.
+- **Pour avoir les liens de la veille dans les favoris du navigateur**, téléchargez **tout télécharger (.html)** sur le site, puis importez le fichier. C'est une copie ponctuelle : réimportez-la de temps en temps.
 
 ## Consulter et partager
 
@@ -232,7 +179,6 @@ Vos 71 favoris Floccus ont été importés dans Raindrop, donc les deux sources 
 | Run en rouge, message « Collection Raindrop introuvable » | La collection n° `77985601` a été supprimée : indiquez le numéro de la nouvelle dans `config.json` (`raindrop.collection`). C'est le nombre à la fin de l'adresse `app.raindrop.io/my/…` |
 | L'essai n'apparaît pas | La ligne doit **commencer** par `essai`, et ne pas être la 1re ligne de la note : la 1re ligne est la description |
 | Le statut ne change pas | Vérifiez l'orthographe du tag (`testé`, `adopté`…). Accents, majuscules et `#` sont ignorés. Si plusieurs tags de statut sont posés, le plus avancé l'emporte |
-| Un lien supprimé reste sur le site | Il est encore de l'autre côté (Firefox/Floccus ou Raindrop) : voir [Raindrop et Floccus](#raindrop-et-floccus) |
-| Un même thème apparaît en deux dossiers | Le nom n'est pas le même dans Firefox et dans Raindrop (`Copilot` et `GitHub Copilot`, par exemple) : harmonisez les noms |
+| Un lien supprimé reste sur le site | Il est encore dans une autre sous-collection de Veille IA, ou la mise à jour horaire n'est pas encore passée : attendez, ou lancez « Publier » à la main |
 | Un lien apparaît en double | Normalement impossible : les liens de même adresse sont fusionnés, `www`, `/` final et `#ancre` ignorés. Si ça arrive, les deux adresses diffèrent vraiment (paramètres `?…`) : gardez-en une seule dans Raindrop |
 | Plus de mise à jour automatique depuis longtemps | GitHub suspend les tâches planifiées après 60 jours sans commit : onglet **Actions** → **Publier** → **Enable workflow** |
