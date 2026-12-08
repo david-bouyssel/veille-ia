@@ -5,6 +5,7 @@ Entrées :
   - config.json            titre, description, chemin du fichier de favoris
   - <source>               fichier XBEL ou HTML Netscape (format détecté automatiquement)
   - textes/*.md            citations / notes rattachées à un lien par leur URL
+  - raindrop.json          (facultatif) liens Raindrop.io avec statut et essais, écrit par scripts/raindrop.py
 
 Sorties (dans --out) :
   - index.html, app.js, style.css   copiés depuis site/
@@ -32,6 +33,14 @@ from pathlib import Path
 RACINE_DEPOT = Path(__file__).resolve().parent.parent
 SOURCE_EXEMPLE = "exemple/bookmarks.xbel"
 SCHEMAS_AUTORISES = ("http://", "https://")
+STATUTS = [
+    {"id": "a-tester", "libelle": "À tester"},
+    {"id": "en-cours", "libelle": "En cours"},
+    {"id": "teste", "libelle": "Testé"},
+    {"id": "adopte", "libelle": "Adopté"},
+    {"id": "abandonne", "libelle": "Abandonné"},
+]
+STATUT_DEFAUT = "a-tester"
 
 
 def avertir(message: str) -> None:
@@ -52,6 +61,8 @@ def lien(titre: str, url: str, desc: str = "", ajout: int | None = None) -> dict
         "url": url.strip(),
         "desc": desc.strip(),
         "ajout": ajout,
+        "statut": None,
+        "essais": [],
         "textes": [],
     }
 
@@ -207,6 +218,7 @@ def lire_texte(chemin: Path) -> dict | None:
         "url": meta["url"],
         "titre": meta.get("titre", ""),
         "date": meta.get("date", ""),
+        "type": meta.get("type", "").lower(),
         "corps": m.group(2).strip(),
     }
 
@@ -229,6 +241,8 @@ def rattacher_textes(racine: dict, dossier_textes: Path) -> None:
         t = lire_texte(chemin)
         if t is None:
             continue
+        if t["type"] == "essai" and not t["titre"]:
+            t["titre"] = "Compte rendu d'essai"
         cibles = index.get(normaliser_url(t["url"]))
         if cibles:
             for c in cibles:
@@ -244,6 +258,85 @@ def rattacher_textes(racine: dict, dossier_textes: Path) -> None:
             l["textes"].append({k: t[k] for k in ("titre", "date", "corps")})
             d["enfants"].append(l)
         racine["enfants"].append(d)
+
+
+# --------------------------------------------------------------------------- fusion Raindrop
+
+
+def indexer_liens(n: dict, index: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    for e in n["enfants"]:
+        if e["type"] == "dossier":
+            indexer_liens(e, index)
+        else:
+            index.setdefault(normaliser_url(e["url"]), []).append(e)
+    return index
+
+
+def fusionner_raindrop(racine: dict, raindrop: dict) -> int:
+    """Ajoute les liens Raindrop à l'arbre.
+
+    Un lien déjà présent (même URL) reste à sa place et reçoit description, statut, essais et textes.
+    Un lien nouveau est rangé dans le dossier de même chemin (créé au besoin).
+    """
+    index = indexer_liens(racine, {})
+    ajoutes = 0
+
+    def sous_dossier(parent: dict, titre: str) -> dict:
+        for e in parent["enfants"]:
+            if e["type"] == "dossier" and e["titre"].casefold() == titre.strip().casefold():
+                return e
+        d = dossier(titre)
+        parent["enfants"].append(d)
+        return d
+
+    def parcourir(source: dict, cible: dict) -> None:
+        nonlocal ajoutes
+        for e in source.get("enfants", []):
+            if e.get("type") == "dossier":
+                parcourir(e, sous_dossier(cible, e.get("titre", "")))
+                continue
+            nouveau = lien(e.get("titre", ""), e.get("url", ""), e.get("desc", ""), e.get("ajout"))
+            nouveau["statut"] = e.get("statut")
+            nouveau["essais"] = list(e.get("essais") or [])
+            nouveau["textes"] = list(e.get("textes") or [])
+            existants = index.get(normaliser_url(nouveau["url"]))
+            if existants:
+                for x in existants:
+                    x["desc"] = nouveau["desc"] or x["desc"]
+                    x["statut"] = nouveau["statut"] or x["statut"]
+                    x["essais"] += nouveau["essais"]
+                    x["textes"] += nouveau["textes"]
+                    if nouveau["ajout"] and (not x["ajout"] or nouveau["ajout"] < x["ajout"]):
+                        x["ajout"] = nouveau["ajout"]
+            else:
+                cible["enfants"].append(nouveau)
+                index.setdefault(normaliser_url(nouveau["url"]), []).append(nouveau)
+                ajoutes += 1
+
+    parcourir(raindrop, racine)
+    return ajoutes
+
+
+def statuer(n: dict, valides: set[str]) -> None:
+    """Statut par défaut, essais triés du plus récent au plus ancien."""
+    for e in n["enfants"]:
+        if e["type"] == "dossier":
+            statuer(e, valides)
+            continue
+        if e.get("statut") not in valides:
+            e["statut"] = STATUT_DEFAUT
+        e["essais"] = sorted(e.get("essais") or [], key=lambda x: x.get("date") or "", reverse=True)
+
+
+def retirer_dossiers_vides(n: dict) -> None:
+    gardes = []
+    for e in n["enfants"]:
+        if e["type"] == "dossier":
+            retirer_dossiers_vides(e)
+            if not e["enfants"]:
+                continue
+        gardes.append(e)
+    n["enfants"] = gardes
 
 
 # --------------------------------------------------------------------------- nettoyage, slugs, comptes
@@ -346,15 +439,30 @@ def main() -> int:
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     titre = config.get("titre", "Veille IA")
 
-    source = RACINE_DEPOT / config.get("source", "bookmarks.xbel")
-    exemple = False
-    if not source.is_file():
-        avertir(f"{source.name} introuvable : utilisation des données d'exemple ({SOURCE_EXEMPLE})")
-        source, exemple = RACINE_DEPOT / SOURCE_EXEMPLE, True
+    conf_raindrop = config.get("raindrop") or {}
+    fichier_raindrop = RACINE_DEPOT / conf_raindrop.get("fichier", "raindrop.json")
+    raindrop = None
+    if conf_raindrop and fichier_raindrop.is_file():
+        raindrop = json.loads(fichier_raindrop.read_text(encoding="utf-8")).get("racine")
 
-    racine = lire_source(source)
+    nom_source = config.get("source", "bookmarks.xbel")
+    source = RACINE_DEPOT / nom_source if nom_source else None
+    exemple = False
+    if source is not None and source.is_file():
+        racine = lire_source(source)
+    elif raindrop is not None:
+        racine = dossier("racine")
+    else:
+        avertir(f"{nom_source or 'aucune source'} introuvable : utilisation des données d'exemple ({SOURCE_EXEMPLE})")
+        racine, exemple = lire_source(RACINE_DEPOT / SOURCE_EXEMPLE), True
+
+    if raindrop is not None:
+        print(f"Raindrop : {fusionner_raindrop(racine, raindrop)} liens ajoutés, les autres enrichis")
     rattacher_textes(racine, RACINE_DEPOT / config.get("textes", "textes"))
     nettoyer(racine)
+    retirer_dossiers_vides(racine)
+    statuts = config.get("statuts") or STATUTS
+    statuer(racine, {s["id"] for s in statuts})
     annoter(racine, [], set())
     racine["titre"] = titre
     racine["export"] = "exports/tout.html"
@@ -374,6 +482,7 @@ def main() -> int:
         "depot": config.get("depot", ""),
         "genere": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "exemple": exemple,
+        "statuts": statuts,
         "racine": racine,
     }
     (out / "data.json").write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")

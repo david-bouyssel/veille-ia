@@ -6,6 +6,8 @@ const liensParId = new Map();      // id -> noeud lien
 const elementsLien = new Map();    // id -> <div class="lien">
 const dossiersUI = [];             // { noeud, details, case, ids: [ids des liens descendants] }
 const selection = new Set();
+let statutFiltre = "";            // "" = tous ; sinon id de statut (lu et écrit dans l'adresse : #statut=a-tester)
+const libelles = new Map();       // id de statut -> libellé
 
 const $ = (id) => document.getElementById(id);
 
@@ -44,6 +46,24 @@ function rendreTexte(corps) {
   return bloc;
 }
 
+function meilleureNote(noeud) {
+  const notes = (noeud.essais || []).map((e) => e.note).filter((n) => typeof n === "number");
+  return notes.length ? Math.max(...notes) : null;
+}
+
+function rendreEssais(essais) {
+  const liste = el("ul", { class: "essais-liste" });
+  for (const e of essais) {
+    const tete = [e.date, e.outil, typeof e.note === "number" ? `${e.note}/5` : ""].filter(Boolean).join(" · ");
+    const li = el("li", {});
+    if (tete) li.append(el("strong", { text: tete }));
+    if (e.resultat) li.append(tete ? " : " : "", e.resultat);
+    liste.append(li);
+  }
+  const n = essais.length;
+  return el("details", { class: "texte essais" }, el("summary", { text: `${n} essai${n > 1 ? "s" : ""}` }), liste);
+}
+
 function rendreLien(noeud) {
   const id = noeud._id;
   const caseCoche = el("input", { type: "checkbox", "aria-label": `Sélectionner ${noeud.titre}` });
@@ -59,7 +79,13 @@ function rendreLien(noeud) {
     : el("span", { class: "lien-titre", text: noeud.titre });
 
   const corps = el("div", { class: "lien-corps" }, titre, el("span", { class: "hote", text: hote(noeud.url) }));
+  if (noeud.statut) {
+    corps.append(el("span", { class: `badge statut-${noeud.statut}`, text: libelles.get(noeud.statut) || noeud.statut }));
+  }
+  const note = meilleureNote(noeud);
+  if (note !== null) corps.append(el("span", { class: "note", title: "Meilleure note", text: `★ ${note}/5` }));
   if (noeud.desc) corps.append(el("p", { class: "lien-desc", text: noeud.desc }));
+  if ((noeud.essais || []).length) corps.append(rendreEssais(noeud.essais));
   for (const t of noeud.textes || []) {
     const libelle = [t.titre || "Texte", t.date].filter(Boolean).join(" · ");
     corps.append(el("details", { class: "texte" }, el("summary", { text: libelle }), rendreTexte(t.corps)));
@@ -130,17 +156,54 @@ function majEtat() {
     : "Télécharger la sélection";
 }
 
-function filtrer(requete) {
-  const q = requete.trim().toLowerCase();
+function filtrer() {
+  const q = $("recherche").value.trim().toLowerCase();
   for (const [id, noeud] of liensParId) {
-    const cible = [noeud.titre, noeud.url, noeud.desc, ...(noeud.textes || []).map((t) => t.corps)]
+    const essais = (noeud.essais || []).map((e) => [e.outil, e.resultat].join(" "));
+    const cible = [noeud.titre, noeud.url, noeud.desc, ...(noeud.textes || []).map((t) => t.corps), ...essais]
       .join(" ").toLowerCase();
-    elementsLien.get(id).hidden = q !== "" && !cible.includes(q);
+    const okTexte = q === "" || cible.includes(q);
+    const okStatut = statutFiltre === "" || noeud.statut === statutFiltre;
+    elementsLien.get(id).hidden = !(okTexte && okStatut);
   }
   for (const ui of dossiersUI) {
     const visible = ui.ids.some((id) => !elementsLien.get(id).hidden);
     ui.details.hidden = !visible;
-    if (q) ui.details.open = true;
+    if (q || statutFiltre) ui.details.open = true;
+  }
+  const visibles = [...elementsLien.values()].filter((e) => !e.hidden).length;
+  $("aucun").hidden = visibles > 0 || liensParId.size === 0;
+}
+
+// ------------------------------------------------------------------ statuts
+
+function statutDepuisAdresse() {
+  const m = /(?:^|[#&])statut=([a-z-]+)/.exec(location.hash);
+  return m && libelles.has(m[1]) ? m[1] : "";
+}
+
+function choisirStatut(id) {
+  statutFiltre = id;
+  history.replaceState(null, "", id ? `#statut=${id}` : location.pathname + location.search);
+  for (const b of $("statuts").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.statut === id));
+  }
+  filtrer();
+}
+
+function rendreStatuts() {
+  const comptes = new Map();
+  for (const [, n] of liensParId) comptes.set(n.statut, (comptes.get(n.statut) || 0) + 1);
+  const zone = $("statuts");
+  const bouton = (id, libelle, nb) => {
+    const b = el("button", { type: "button", class: id ? `puce statut-${id}` : "puce", "data-statut": id,
+                             text: `${libelle} (${nb})` });
+    b.addEventListener("click", () => choisirStatut(statutFiltre === id ? "" : id));
+    return b;
+  };
+  zone.replaceChildren(bouton("", "Tous", liensParId.size));
+  for (const [id, libelle] of libelles) {
+    if (comptes.get(id)) zone.append(bouton(id, libelle, comptes.get(id)));
   }
 }
 
@@ -225,6 +288,8 @@ async function demarrer() {
     meta.append(" · ", el("a", { href: donnees.depot, text: "dépôt GitHub" }));
   }
 
+  for (const s of donnees.statuts || []) libelles.set(s.id, s.libelle);
+
   numeroter(donnees.racine);
   const arbre = $("arbre");
   arbre.replaceChildren();
@@ -232,8 +297,12 @@ async function demarrer() {
     arbre.append(e.type === "dossier" ? rendreDossier(e).details : rendreLien(e));
   }
   if (!liensParId.size) arbre.append(el("p", { class: "vide", text: "Aucun lien pour l'instant." }));
+  arbre.append(el("p", { id: "aucun", class: "vide", hidden: true, text: "Aucun lien ne correspond." }));
 
-  $("recherche").addEventListener("input", (ev) => filtrer(ev.target.value));
+  rendreStatuts();
+  $("recherche").addEventListener("input", filtrer);
+  window.addEventListener("hashchange", () => choisirStatut(statutDepuisAdresse()));
+  choisirStatut(statutDepuisAdresse());
   $("tout").addEventListener("click", () => {
     for (const [id] of liensParId) if (!elementsLien.get(id).hidden) selection.add(id);
     majEtat();
