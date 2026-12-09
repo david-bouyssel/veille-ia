@@ -4,7 +4,16 @@ Liens et textes intéressants sur l'IA, triés par dossier, avec le suivi de ce 
 
 **Site : https://david-bouyssel.github.io/veille-ia/**. Parcourez l'arborescence, filtrez par statut, cochez des dossiers ou des liens, puis téléchargez un fichier de favoris à importer dans Firefox, Chrome, Edge, Opera, Brave, Vivaldi ou Safari.
 
-📖 **Mode d'emploi au quotidien** (ajouter un lien et noter un essai depuis un PC, l'appli Raindrop ou le navigateur d'un smartphone) : [docs/utilisation.md](docs/utilisation.md).
+📖 **Mode d'emploi au quotidien** : [docs/utilisation.md](docs/utilisation.md)
+- [Comment ça se synchronise](docs/utilisation.md#comment-ça-se-synchronise)
+- [Le mémo de saisie](docs/utilisation.md#le-mémo-de-saisie-le-même-partout) : description, statut, essais, tag `privé`
+- Ajouter un lien et noter un essai :
+  - [depuis le navigateur d'un PC](docs/utilisation.md#1-depuis-le-navigateur-dun-pc) ;
+  - [depuis un smartphone, avec l'appli Raindrop](docs/utilisation.md#2-depuis-un-smartphone-avec-lapplication-raindrop) ;
+  - [depuis un smartphone, avec le navigateur seul](docs/utilisation.md#3-depuis-un-smartphone-avec-le-navigateur-seul).
+- [Consulter et partager](docs/utilisation.md#consulter-et-partager)
+- [Entretien automatique (Garder actif)](docs/utilisation.md#entretien-automatique-garder-actif)
+- [En cas de problème](docs/utilisation.md#en-cas-de-problème)
 
 ## Fonctionnement
 
@@ -24,7 +33,7 @@ PC pro, PC perso, smartphone ─► Raindrop.io (collection « Veille IA »)
 - `scripts/build.py` : génère le site (Python 3, bibliothèque standard uniquement).
 - `textes/*.md` (facultatif) : comptes rendus longs, rattachés à un lien par son URL (voir plus bas).
 - `tests/` : tests sans réseau, lancés par l'Action avant chaque publication.
-- `.github/workflows/garder-actif.yml` : commit automatique quand le dépôt est inactif depuis 30 jours, pour que GitHub ne suspende pas la mise à jour horaire (voir « Sécurité »).
+- `.github/workflows/garder-actif.yml` : commit automatique quand le dépôt est inactif depuis 30 jours, pour que GitHub ne suspende pas la mise à jour horaire. Voir [Mise à jour automatique et inactivité](#mise-à-jour-automatique-et-inactivité) et le [guide](docs/utilisation.md#entretien-automatique-garder-actif).
 - `site/` : la page web (HTML, CSS, JS sans dépendance).
 - `exemple/bookmarks.xbel` : données d'exemple, affichées seulement si Raindrop n'est pas configuré.
 - `bookmarks.xbel` : ancien fichier de favoris, conservé pour l'historique. Il n'est plus lu (`"source": ""` dans `config.json`).
@@ -43,8 +52,8 @@ PC pro, PC perso, smartphone ─► Raindrop.io (collection « Veille IA »)
 2. Créez une collection **Veille IA**, puis des sous-collections pour les dossiers du site (Copilot, How to prompt…).
 3. Indiquez la collection dans `config.json` → `raindrop.collection`. Utilisez de préférence son **id**, le nombre à la fin de l'adresse `app.raindrop.io/my/…` : il reste valable même si vous renommez la collection, et il évite toute confusion avec une collection du même nom.
 4. Installez Raindrop sur chaque appareil :
-   - **Smartphone** : l'appli Raindrop.io (Play Store ou App Store). Ajout depuis n'importe quelle appli avec *Partager → Raindrop.io*.
-   - **PC perso et PC pro** : l'extension Raindrop pour votre navigateur. Si le PC pro n'autorise pas les extensions, utilisez [app.raindrop.io](https://app.raindrop.io) dans le navigateur. Vérifiez au préalable la charte informatique de votre employeur.
+   - **Smartphone** : l'appli Raindrop.io (Play Store ou App Store). Ajout depuis n'importe quelle appli avec *Partager → Raindrop.io*. Voir le [guide](docs/utilisation.md#2-depuis-un-smartphone-avec-lapplication-raindrop), et l'[usage sans l'appli](docs/utilisation.md#3-depuis-un-smartphone-avec-le-navigateur-seul), depuis le navigateur seul.
+   - **PC perso et PC pro** : l'extension Raindrop pour votre navigateur. Si le PC pro n'autorise pas les extensions, utilisez [app.raindrop.io](https://app.raindrop.io) dans le navigateur. Vérifiez au préalable la charte informatique de votre employeur. Voir le [guide](docs/utilisation.md#1-depuis-le-navigateur-dun-pc).
 
 ### 3. Le jeton Raindrop
 
@@ -79,7 +88,7 @@ Sur le site, chaque lien affiche un badge de statut, sa meilleure note et l'hist
 - file des liens à tester : `https://david-bouyssel.github.io/veille-ia/#statut=a-tester`
 - liens adoptés : `https://david-bouyssel.github.io/veille-ia/#statut=adopte`
 
-Le guide complet, appareil par appareil, est dans [docs/utilisation.md](docs/utilisation.md).
+Le [mémo de saisie](docs/utilisation.md#le-mémo-de-saisie-le-même-partout) du guide reprend ces conventions, avec le cycle de vie d'un lien. Le guide complet, appareil par appareil, est dans [docs/utilisation.md](docs/utilisation.md).
 
 ### Comptes rendus longs (facultatif)
 
@@ -119,6 +128,8 @@ GitHub suspend les tâches planifiées d'un dépôt public **après 60 jours san
 Pour le tester : onglet **Actions** → « Garder actif » → *Run workflow*, puis cochez « forcer » pour commiter même si le dernier commit est récent.
 
 Si un workflow apparaît quand même désactivé (bandeau dans l'onglet **Actions**, ou e-mail de GitHub) : ouvrez-le, puis **Enable workflow**.
+
+Plus de détails : [Entretien automatique (Garder actif)](docs/utilisation.md#entretien-automatique-garder-actif) et [En cas de problème](docs/utilisation.md#en-cas-de-problème) dans le guide.
 
 ## Récupérer les favoris (pour tout le monde)
 
