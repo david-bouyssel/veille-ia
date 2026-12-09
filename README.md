@@ -24,6 +24,7 @@ PC pro, PC perso, smartphone ─► Raindrop.io (collection « Veille IA »)
 - `scripts/build.py` : génère le site (Python 3, bibliothèque standard uniquement).
 - `textes/*.md` (facultatif) : comptes rendus longs, rattachés à un lien par son URL (voir plus bas).
 - `tests/` : tests sans réseau, lancés par l'Action avant chaque publication.
+- `.github/workflows/garder-actif.yml` : commit automatique quand le dépôt est inactif depuis 30 jours, pour que GitHub ne suspende pas la mise à jour horaire (voir « Sécurité »).
 - `site/` : la page web (HTML, CSS, JS sans dépendance).
 - `exemple/bookmarks.xbel` : données d'exemple, affichées seulement si Raindrop n'est pas configuré.
 - `bookmarks.xbel` : ancien fichier de favoris, conservé pour l'historique. Il n'est plus lu (`"source": ""` dans `config.json`).
@@ -106,7 +107,18 @@ Le texte s'attache au lien de même adresse ; `www.`, le `/` final et l'`#ancre`
 - Chaque job n'a que les permissions dont il a besoin, et les actions GitHub sont épinglées par SHA.
 - En cas de doute, supprimez le jeton dans Raindrop et créez-en un nouveau, puis mettez à jour le secret.
 
-> ⚠️ **Mise à jour automatique et inactivité** : GitHub suspend les tâches planifiées d'un dépôt public **après 60 jours sans commit**. Comme les ajouts passent maintenant par Raindrop, le dépôt peut rester longtemps sans commit. GitHub prévient par e-mail avant la suspension. Dans ce cas, ou si le site ne se met plus à jour : onglet **Actions** → « Publier » → **Enable workflow**. Un commit quelconque relance aussi le compteur.
+### Mise à jour automatique et inactivité
+
+GitHub suspend les tâches planifiées d'un dépôt public **après 60 jours sans commit**. Comme les liens arrivent par Raindrop, le dépôt peut rester longtemps sans commit. Le workflow **« Garder actif »** s'en charge :
+
+- il vérifie **chaque lundi** la date du dernier commit ;
+- si elle a **30 jours ou plus**, il écrit la date du jour dans `.github/activite.txt` et le commite au nom de `github-actions[bot]`. Sinon, il ne fait rien ;
+- il y a donc au plus un commit par mois environ, et seulement quand le dépôt est inactif ;
+- c'est le **seul** workflow qui peut écrire dans le dépôt, et il ne modifie que ce fichier. « Publier » reste en lecture seule.
+
+Pour le tester : onglet **Actions** → « Garder actif » → *Run workflow*, puis cochez « forcer » pour commiter même si le dernier commit est récent.
+
+Si un workflow apparaît quand même désactivé (bandeau dans l'onglet **Actions**, ou e-mail de GitHub) : ouvrez-le, puis **Enable workflow**.
 
 ## Récupérer les favoris (pour tout le monde)
 

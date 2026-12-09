@@ -1,0 +1,56 @@
+# GitHub désactive les workflows planifiés d'un dépôt public après 60 jours sans activité.
+# Les liens arrivant par Raindrop (sans commit), ce workflow ajoute un petit commit
+# quand le dernier date d'au moins 30 jours. Vérification chaque lundi : au plus ~37 jours
+# entre deux commits, bien en dessous de 60.
+# C'est le seul workflow autorisé à écrire dans le dépôt, et il ne touche qu'à .github/activite.txt.
+name: Garder actif
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"   # chaque lundi
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: "Commiter même si le dernier commit est récent (pour tester)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: garder-actif
+  cancel-in-progress: false
+
+jobs:
+  garder-actif:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Commiter si le dépôt est inactif
+        env:
+          FORCER: ${{ inputs.forcer || false }}
+          SEUIL_JOURS: "30"
+        run: |
+          dernier=$(git log -1 --format=%ct)
+          age=$(( ($(date +%s) - dernier) / 86400 ))
+          if [ "$age" -lt "$SEUIL_JOURS" ] && [ "$FORCER" != "true" ]; then
+            echo "Dernier commit il y a $age jour(s) : rien à faire."
+            exit 0
+          fi
+          echo "Dernier commit il y a $age jour(s) : commit d'activité."
+          date -u +"%Y-%m-%d" > .github/activite.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add .github/activite.txt
+          if git diff --cached --quiet; then
+            # Même date que le fichier existant (relance le même jour) : commit vide.
+            git commit --allow-empty -q -m "Maintien de l'activité du dépôt (évite la suspension des tâches planifiées)"
+          else
+            git commit -q -m "Maintien de l'activité du dépôt (évite la suspension des tâches planifiées)"
+          fi
+          git push
