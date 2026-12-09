@@ -24,6 +24,7 @@ Smartphone (navigateur)           ─┘   synchro immédiate                   
   - Pour l'avoir tout de suite, depuis un PC : dépôt GitHub → onglet **Actions** → **Publier** → **Run workflow**.
   - Sur le téléphone, vous n'avez pas besoin de GitHub : il suffit d'attendre.
 - Seule la collection **Veille IA** est publiée (par son numéro, `77985601`, réglé dans `config.json`). Vos autres collections Raindrop restent privées.
+- **Entretien automatique** : le workflow « Garder actif » empêche GitHub de suspendre la mise à jour horaire quand le dépôt reste longtemps sans changement. Vous n'avez rien à faire : voir [Entretien automatique](#entretien-automatique-garder-actif).
 
 > ⚠️ **Tout ce qui est dans « Veille IA » est public, notes et essais compris.** Rien de confidentiel (informations internes à l'employeur, URL d'intranet…). Pour garder un lien pour vous, ajoutez le tag `privé`.
 
@@ -170,15 +171,36 @@ Le site ne lit **que Raindrop** : les favoris de votre navigateur ne sont pas sy
 
 ---
 
+## Entretien automatique (Garder actif)
+
+**Pourquoi.** GitHub suspend les tâches planifiées d'un dépôt public **après 60 jours sans commit**. Comme vos liens arrivent par Raindrop, le dépôt lui-même ne change presque jamais. Sans entretien, la mise à jour horaire du site s'arrêterait au bout de deux mois, sans prévenir.
+
+**Ce que fait « Garder actif ».**
+- Chaque **lundi**, il regarde la date du dernier commit du dépôt.
+- S'il date de **30 jours ou plus**, il écrit la date du jour dans `.github/activite.txt` et commite ce fichier au nom de `github-actions[bot]`, avec le message « *Maintien de l'activité du dépôt (évite la suspension des tâches planifiées)* ».
+- Sinon, il ne fait rien.
+
+Il y a donc au plus un commit par mois environ, et seulement quand le dépôt est inactif. Il ne touche **qu'à ce fichier**, et c'est le **seul** workflow autorisé à écrire dans le dépôt : « Publier » ne fait que lire.
+
+**Le vérifier (depuis un PC).** Dépôt GitHub → onglet **Actions** → **Garder actif** : les runs du lundi doivent être verts. Le message « rien à faire » est normal tant que le dépôt a bougé dans le mois.
+
+**Le lancer à la main.** **Actions** → **Garder actif** → **Run workflow**. Cochez **forcer** pour commiter même si le dernier commit est récent, par exemple après avoir réactivé les workflows.
+
+Vous n'avez **rien à faire au quotidien**, ni sur le téléphone ni sur le PC.
+
+---
+
 ## En cas de problème
 
 | Symptôme | Cause probable et solution |
 |---|---|
 | Le lien n'est pas sur le site après une heure | Il n'est pas dans **Veille IA** (vérifiez la collection), il porte le tag `privé`, ou la publication a échoué : onglet **Actions** du dépôt, run « Publier » en rouge |
-| Run « Publier » en rouge, message « Jeton Raindrop refusé » | Le jeton a été supprimé ou changé : créez-en un nouveau (README, étape 5) et mettez à jour le secret `RAINDROP_TOKEN` |
+| Run « Publier » en rouge, message « Jeton Raindrop refusé » | Le jeton a été supprimé ou changé : créez-en un nouveau (README, section « 3. Le jeton Raindrop ») et mettez à jour le secret `RAINDROP_TOKEN` |
 | Run en rouge, message « Collection Raindrop introuvable » | La collection n° `77985601` a été supprimée : indiquez le numéro de la nouvelle dans `config.json` (`raindrop.collection`). C'est le nombre à la fin de l'adresse `app.raindrop.io/my/…` |
 | L'essai n'apparaît pas | La ligne doit **commencer** par `essai`, et ne pas être la 1re ligne de la note : la 1re ligne est la description |
 | Le statut ne change pas | Vérifiez l'orthographe du tag (`testé`, `adopté`…). Accents, majuscules et `#` sont ignorés. Si plusieurs tags de statut sont posés, le plus avancé l'emporte |
 | Un lien supprimé reste sur le site | Il est encore dans une autre sous-collection de Veille IA, ou la mise à jour horaire n'est pas encore passée : attendez, ou lancez « Publier » à la main |
 | Un lien apparaît en double | Normalement impossible : les liens de même adresse sont fusionnés, `www`, `/` final et `#ancre` ignorés. Si ça arrive, les deux adresses diffèrent vraiment (paramètres `?…`) : gardez-en une seule dans Raindrop |
-| Plus de mise à jour automatique depuis longtemps | GitHub suspend les tâches planifiées après 60 jours sans commit : onglet **Actions** → **Publier** → **Enable workflow** |
+| Plus de mise à jour automatique depuis longtemps | Un workflow a été suspendu. Onglet **Actions** : si « Publier » ou « Garder actif » affiche un bandeau de désactivation, ouvrez-le puis **Enable workflow**, pour les deux. Lancez ensuite « Garder actif » avec **forcer** coché, puis « Publier » |
+| Des commits « Maintien de l'activité du dépôt » apparaissent dans l'historique | C'est normal : c'est [Garder actif](#entretien-automatique-garder-actif), au plus une fois par mois quand le dépôt est inactif |
+| Run « Garder actif » en rouge | Ouvrez le run pour lire le message. Cause la plus probable : une règle de protection de la branche `main` (Settings → Branches ou Rules) empêche `github-actions[bot]` de pousser. Autorisez-le, ou retirez la règle |
